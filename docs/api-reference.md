@@ -243,7 +243,7 @@ GET /channels?include_archived=1&with_messages=0
 | Query Param | Default | Description |
 |-------------|---------|-------------|
 | `include_archived` | `false` | Also list archived channels |
-| `with_messages` | `true` | `0` leaves out each channel's `messages` (the whole transcript, with full contexts: megabytes for a busy channel). `message_count` is always present |
+| `with_messages` | `true` | `0` leaves out each channel's `messages` (the whole transcript, with full contexts: megabytes for a busy channel). `message_count` and `last_message_at` (the newest message's timestamp, `null` without messages) are always present |
 
 **Response (200):**
 ```json
@@ -254,6 +254,7 @@ GET /channels?include_archived=1&with_messages=0
     "participants": { ... },
     "messages": [ ... ],
     "message_count": 42,
+    "last_message_at": "2026-07-02T09:41:12.000000+00:00",
     "created_at": "2026-07-02T07:19:57.000Z"
   }
 ]

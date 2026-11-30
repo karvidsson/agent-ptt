@@ -13,6 +13,7 @@ node --test tests/workspace-ui.test.mjs tests/workspace-speech.test.mjs   # brow
 node --test tests/datedivider.test.mjs   # transcript day dividers (both web UIs)
 node --test tests/usage.test.mjs         # token usage ticker, chips, staleness
 node --test tests/rostersort.test.mjs    # roster order (active first, sticky while polling)
+node --test tests/channelsort.test.mjs   # channel list order (live first, inactive sink)
 node --test tests/board.test.mjs         # Board (work items kanban) logic
 ```
 

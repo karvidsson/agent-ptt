@@ -43,6 +43,9 @@ jobs:
       - name: Roster order tests (node)
         run: node --test tests/rostersort.test.mjs
 
+      - name: Channel order tests (node)
+        run: node --test tests/channelsort.test.mjs
+
       - name: Usage ticker tests (node)
         run: node --test tests/usage.test.mjs
 
