@@ -114,6 +114,10 @@ def test_channel_reads_can_leave_out_the_transcript(client):
     assert [(c["channel_id"], c["message_count"]) for c in listed] == [(cid, 4)]
     assert all("messages" not in c for c in listed)
     assert len(client.get("/channels").json()[0]["messages"]) == 4
+    assert listed[0]["last_message_at"] == detail["messages"][-1]["timestamp"]
+    empty = client.post("/channels", json={"name": "Empty"}).json()["channel_id"]
+    light_empty = client.get(f"/channels/{empty}", params={"with_messages": 0}).json()
+    assert light_empty["last_message_at"] is None
 
 
 def test_restore_orders_equal_timestamps_deterministically(client):

@@ -353,6 +353,17 @@ offline. The order is sticky: while everyone stays in the same group, a poll
 keeps the previous order, so the list only moves when someone changes group,
 joins or leaves.
 
+The channel page's channel list is ordered by `static/channelsort.js`: live
+channels (a seat that is not `offline`) first, most recent activity on top;
+then quiet channels with no one present, newest `last_message_at` first; then
+inactive ones (no one present and no message or creation for 7 days), dimmed
+under a collapsible "Inactive" group that remembers its state in
+`localStorage` and always shows the open channel. The same stickiness applies:
+the order is reused until a channel changes tier, appears or goes. The
+archived view uses the same sort without the inactive group. The hosted
+workspace's channel list keeps its server order: it is loaded once per
+organization and carries no presence or last-message data.
+
 ## Explicit mention delivery
 
 `mentions.py` resolves exact mentions or selected stable recipient IDs when a

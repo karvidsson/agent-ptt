@@ -719,13 +719,17 @@ async def create_channel(req: CreateChannelRequest, db: Session = Depends(get_db
 
 
 def _channel_payload(channel, with_messages: bool) -> dict:
-    """A channel as the API returns it, with ``message_count`` always present.
+    """A channel as the API returns it, with ``message_count`` and
+    ``last_message_at`` always present.
 
     ``with_messages=False`` leaves out the full transcript, which for a busy
     channel is megabytes; the UI only needs the count.
     """
     payload = channel.model_dump(exclude=None if with_messages else {"messages"})
     payload["message_count"] = len(channel.messages)
+    payload["last_message_at"] = (
+        channel.messages[-1].timestamp.isoformat() if channel.messages else None
+    )
     return payload
 
 

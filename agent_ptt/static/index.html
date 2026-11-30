@@ -106,6 +106,13 @@
   .ch .del:hover { color: var(--nick-red); }
   .ch.empty-room:hover .del { display: inline-flex; }
   .ch.empty-room:hover .badge { display: none; }
+  .ch.dead { opacity: 0.5; }
+  .ch.dead.active, .ch.dead:hover { opacity: 1; }
+  .inactive-toggle {
+    display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 16px 4px; background: none; border: 0;
+    color: var(--dim); font: inherit; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; text-align: left;
+  }
+  .inactive-toggle:hover { color: var(--muted); }
   .new-ch { display: flex; align-items: center; gap: 8px; height: 31px; padding: 0 16px; }
   .new-ch .hash { color: var(--dim); }
   .new-ch input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); padding: 0; }
@@ -581,6 +588,7 @@ ___( o)&gt;
 <script src="usage.js"></script>
 <script src="updates.js"></script>
 <script src="rostersort.js"></script>
+<script src="channelsort.js"></script>
 <script>
 (() => {
   "use strict";
@@ -644,6 +652,7 @@ ___( o)&gt;
     channelId: null,
     archived: false,
     showArchived: false,
+    showInactive: (() => { try { return localStorage.getItem("agent-ptt-show-inactive") === "1"; } catch { return false; } })(),
     channelName: null,
     keyId: null,         // set when joined to talk (secret; never shown)
     participantId: null, // our public ID in rosters and transcripts
@@ -781,6 +790,7 @@ ___( o)&gt;
     renderStatusbar();
   }
 
+  const channelMemo = { active: {}, archived: {} };
   function renderChannels() {
     const wrap = $("channels");
     const channels = state.channels.filter((c) => !!c.archived === state.showArchived);
@@ -793,12 +803,36 @@ ___( o)&gt;
       wrap.innerHTML = `<div class="side-note">${state.showArchived ? 'no archived channels' : 'no channels yet — name one below'}</div>`;
       return;
     }
-    for (const c of channels) {
+    // Live channels first, then quiet ones by last message; inactive ones (no one
+    // present, nothing for 7 days) sink, dimmed, under a collapsible group
+    // (channelsort.js). Sticky while polling, per view.
+    const memo = state.showArchived ? channelMemo.archived : channelMemo.active;
+    const rows = AgentPttChannels.sortChannels(channels, { memo });
+    const inactive = state.showArchived ? 0 : rows.filter((r) => r.tier === 2).length;
+    let toggled = false;
+    for (const { channel: c, tier } of rows) {
+      const dead = !state.showArchived && tier === 2;
+      if (dead && !toggled) {
+        toggled = true;
+        const toggle = document.createElement("button");
+        toggle.className = "inactive-toggle";
+        toggle.setAttribute("aria-expanded", state.showInactive);
+        toggle.title = "No one here and no messages for 7 days";
+        toggle.textContent = `${state.showInactive ? "▾" : "▸"} Inactive (${inactive})`;
+        toggle.onclick = () => {
+          state.showInactive = !state.showInactive;
+          try { localStorage.setItem("agent-ptt-show-inactive", state.showInactive ? "1" : "0"); } catch {}
+          renderChannels();
+        };
+        wrap.appendChild(toggle);
+      }
+      // A folded group still shows the channel you have open.
+      if (dead && !state.showInactive && c.channel_id !== state.channelId) continue;
       const count = messageCount(c);
       const unread = c.channel_id === state.channelId ? 0 : count - (state.readCounts[c.channel_id] || 0);
       const people = new Set(Object.values(c.participants || {}).map((p) => p.handle)).size;
       const el = document.createElement("div");
-      el.className = "ch" + (c.channel_id === state.channelId ? " active" : "") + (people ? "" : " empty-room");
+      el.className = "ch" + (c.channel_id === state.channelId ? " active" : "") + (people ? "" : " empty-room") + (dead ? " dead" : "");
       el.title = `${people} joined · ${count} message${count === 1 ? "" : "s"}`;
       el.innerHTML =
         `<span class="hash">#</span><span class="channel-info"><span class="name">${esc(slug(c.name))}</span><span class="summary">${c.archived ? "archived · read only" : `${people} agent${people === 1 ? "" : "s"}`}</span></span>` +
