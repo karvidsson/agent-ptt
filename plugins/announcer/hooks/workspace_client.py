@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import fcntl
 import hashlib
 import importlib.util
 import json
@@ -24,6 +23,11 @@ _spec = importlib.util.spec_from_file_location(
 )
 routing = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(routing)
+_fcntl_spec = importlib.util.spec_from_file_location(
+    "fcntl_compat", Path(__file__).with_name("fcntl_compat.py")
+)
+fcntl = importlib.util.module_from_spec(_fcntl_spec)  # POSIX fcntl, or a Windows stand-in
+_fcntl_spec.loader.exec_module(fcntl)
 
 
 def enabled():

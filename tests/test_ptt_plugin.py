@@ -750,6 +750,18 @@ def test_new_scripts_are_portable():
         assert "kbot" not in text and "~/Projects" not in text, name
 
 
+def test_hooks_lock_through_the_portable_shim():
+    """fcntl is POSIX-only: a bare import kills every hook on Windows."""
+    for path in HOOKS.glob("*.py"):
+        if path.name == "fcntl_compat.py":
+            continue
+        assert "\nimport fcntl\n" not in path.read_text(), path.name
+    spec = importlib.util.spec_from_file_location("fcntl_compat", HOOKS / "fcntl_compat.py")
+    compat = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(compat)
+    assert {"flock", "LOCK_EX", "LOCK_NB"} <= set(vars(compat))
+
+
 def test_wait_support_comes_from_the_mention_policy():
     link = ptt.link
     assert link.wait_support({"version": 1, "wait_supported": True, "wait_max_seconds": 60}) == {
